@@ -11,6 +11,8 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -39,6 +41,7 @@ public class ExampleMod {
     }
 
     private void answer(ServerPlayer p, String t) {
+        showBody(p);
         UUID id = p.getUUID();
         int level = anger.getOrDefault(id, 0);
 
@@ -118,7 +121,7 @@ public class ExampleMod {
         }
 
         if (done) say(p, has(t, "пожалуйста") ? "С радостью, вежливый смертный." : "Да будет так.");
-        else say(p, "Я слышу тебя, но такого желания не понимаю.");
+        else surprise(p, t);
     }
 
     private void punish(ServerPlayer p, int level) {
@@ -137,6 +140,47 @@ public class ExampleMod {
                 z.snapTo(p.getX() + i - 1, p.getY(), p.getZ() + 3, 0, 0);
                 w.addFreshEntity(z);
             }
+        }
+    }
+
+    private static void showBody(ServerPlayer p) {
+        ServerLevel w = p.level();
+        w.getEntitiesOfClass(ArmorStand.class, p.getBoundingBox().inflate(64),
+                a -> a.getCustomName() != null && a.getCustomName().getString().equals("§6§lБог"))
+         .forEach(a -> a.discard());
+        var god = EntityType.ARMOR_STAND.spawn(w, p.blockPosition().relative(p.getDirection(), 3), EntitySpawnReason.COMMAND);
+        if (god == null) return;
+        god.snapTo(god.getX(), god.getY(), god.getZ(), p.getYRot() + 180, 0);
+        god.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.PLAYER_HEAD));
+        god.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.GOLDEN_CHESTPLATE));
+        god.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.GOLDEN_LEGGINGS));
+        god.setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.GOLDEN_BOOTS));
+        god.setCustomName(Component.literal("§6§lБог"));
+        god.setCustomNameVisible(true);
+        god.setGlowingTag(true);
+        god.setInvulnerable(true);
+        god.setNoGravity(true);
+    }
+
+    // Фантазия бога на непонятные просьбы
+    private static void surprise(ServerPlayer p, String t) {
+        ServerLevel w = p.level();
+        BlockPos b = p.blockPosition().offset(5, 0, 0);
+        if (has(t, "ананас")) {
+            fill(w, b, 3, 5, 3, Blocks.YELLOW_WOOL);
+            fill(w, b.offset(1, 5, 1), 1, 3, 1, Blocks.GREEN_WOOL);
+            fill(w, b.offset(0, 5, 1), 3, 1, 1, Blocks.GREEN_WOOL);
+            fill(w, b.offset(1, 5, 0), 1, 1, 3, Blocks.GREEN_WOOL);
+            say(p, "Настоящих ананасов не завёз. Держи памятник ананасу.");
+            return;
+        }
+        Block[] wool = {Blocks.RED_WOOL, Blocks.BLUE_WOOL, Blocks.PINK_WOOL, Blocks.LIME_WOOL, Blocks.PURPLE_WOOL};
+        Block color = wool[p.getRandom().nextInt(wool.length)];
+        switch (p.getRandom().nextInt(4)) {
+            case 0 -> { house(w, b); say(p, "Не понял, поэтому вот тебе дом."); }
+            case 1 -> { fill(w, b, 3, 3, 3, color); say(p, "Это оно. Не спорь, я бог."); }
+            case 2 -> { give(p, Items.PUFFERFISH, 5); say(p, "Наверное, ты хотел рыбу фугу."); }
+            default -> { summon(w, p, EntityType.CHICKEN, 6); say(p, "Что бы это ни было, вот тебе куры."); }
         }
     }
 
